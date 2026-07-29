@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>cobra-robbery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body style="background:transparent!important;">
+  <div id="wrapper">
+
+    <div id="menu" class="hidden">
+      <div class="menu-header">
+        <div class="header-icon"><i class="fa-solid fa-crosshairs"></i></div>
+        <span id="title-text"></span>
+      </div>
+      <div class="menu-divider"></div>
+      <ul id="options"></ul>
+      <div class="menu-footer" id="hint"></div>
+    </div>
+
+    <div id="timer" class="hidden">
+      <div class="timer-content">
+        <div class="timer-top">
+          <i class="fa-solid fa-clock timer-icon"></i>
+          <span id="timer-label"></span>
+          <span id="timer-remaining"></span>
+        </div>
+        <div id="timer-track">
+          <div id="timer-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hostage-hint" class="hidden">
+      <div class="hostage-hint-content">
+        <div class="hostage-hint-title"><i class="fa-solid fa-handcuffs"></i> HOSTAGE HELD</div>
+        <div class="hostage-hint-row">
+          <span class="hh-key" id="hh-release-key">E</span>
+          <span class="hh-label">Release</span>
+        </div>
+        <div class="hostage-hint-row">
+          <span class="hh-key hh-key-danger" id="hh-kill-key">G</span>
+          <span class="hh-label">Execute</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
