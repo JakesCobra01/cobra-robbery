@@ -676,7 +676,19 @@ local function startInteraction(ped)
     end
 
     if selected.key == 'leave' then
-        releasePedFromMenuHold(ped, true)
+        -- BUGFIX: releasePedFromMenuHold() refuses to touch a ped that's
+        -- already controlled (kneeling/following) — that guard exists so
+        -- cancelling/walking away from the menu doesn't accidentally drop
+        -- control the player never asked to give up. But that same guard
+        -- made an EXPLICIT "Leave" selection a silent no-op for kneeling/
+        -- following peds: the menu closed, yet the ped stayed under
+        -- control until its own timeout. An explicit Leave should actually
+        -- let them go, the same way the natural kneel/follow timeouts do.
+        if controlled[ped] then
+            releaseControlOfPed(ped, true)
+        else
+            releasePedFromMenuHold(ped, true)
+        end
     else
         handleMenuSelect(ped, selected.key) -- these set their own scenario/state, overriding the hold
     end

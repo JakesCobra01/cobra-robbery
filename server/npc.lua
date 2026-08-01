@@ -81,6 +81,33 @@ end
 --======================================================================
 -- GIVE LOOT
 --======================================================================
+-- SECURITY FIX: this handler used to trust the client's `loot` table
+-- completely for items (no whitelist, no per-item cap) and had no rate
+-- limit at all — a bare TriggerServerEvent call, with no NPC interaction
+-- ever happening, could hand out any item name/amount/metadata instantly
+-- and repeatedly. Money was at least clamped to Loot.money.max, but items
+-- were not, and nothing stopped spamming the event itself.
+--
+-- The NPC ped is an ambient, client-only entity with no server-side handle,
+-- so the server can't prove a specific interaction took place — but it CAN
+-- cap the damage to exactly what Config.NPCRobbery.Loot allows, no faster
+-- than once per Config.NPCRobbery.GlobalCooldownMs per player.
+
+local lastLoot = {}
+
+-- Returns whether `name` is a configured droppable item, and the amount
+-- clamped into that item's own configured min/max — never the client's
+-- raw amount.
+local function isAllowedItem(name, amount)
+    for _, cfgItem in ipairs(cfg.Loot.items or {}) do
+        if cfgItem.name == name then
+            local max = cfgItem.max or cfgItem.min or amount
+            local min = cfgItem.min or 1
+            return true, math.max(min, math.min(amount, max))
+        end
+    end
+    return false, nil
+end
 
 RegisterNetEvent('cobra_hostage:server:giveLoot', function(loot)
     local src = source
@@ -91,6 +118,16 @@ RegisterNetEvent('cobra_hostage:server:giveLoot', function(loot)
         return
     end
     if not loot or type(loot) ~= 'table' then return end
+
+    local now       = GetGameTimer()
+    local cooldown  = cfg.GlobalCooldownMs or 20000
+    if lastLoot[src] and (now - lastLoot[src]) < cooldown then
+        if Config.Debug then
+            print(('[cobra-robbery] Rejected giveLoot from src=%d — on cooldown'):format(src))
+        end
+        return
+    end
+    lastLoot[src] = now
 
     -- Re-validate against config bounds server-side; never trust client amounts blindly.
     local money = tonumber(loot.money) or 0
@@ -103,7 +140,14 @@ RegisterNetEvent('cobra_hostage:server:giveLoot', function(loot)
     if type(loot.items) == 'table' then
         for _, it in ipairs(loot.items) do
             if it.name and (it.amount or 1) > 0 then
-                addItem(src, it.name, it.amount or 1, it.metadata)
+                local allowed, clampedAmount = isAllowedItem(it.name, it.amount or 1)
+                if allowed then
+                    -- metadata is intentionally dropped: legitimate loot (rollLoot in
+                    -- client/npc.lua) never sets it, so there's no valid source for it.
+                    addItem(src, it.name, clampedAmount, nil)
+                elseif Config.Debug then
+                    print(('[cobra-robbery] Rejected non-whitelisted loot item "%s" from src=%d'):format(tostring(it.name), src))
+                end
             end
         end
     end
@@ -111,4 +155,8 @@ RegisterNetEvent('cobra_hostage:server:giveLoot', function(loot)
     if type(CobraLogInteraction) == 'function' then
         CobraLogInteraction(src, 'loot_pickup', { money = money, moneyType = cfg.MoneyType, items = loot.items })
     end
+end)
+
+AddEventHandler('playerDropped', function()
+    lastLoot[source] = nil
 end)
